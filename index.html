@@ -1,0 +1,1447 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CJM — Prediction Markets Platform</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0d1117;
+    --bg2: #161b22;
+    --bg3: #21262d;
+    --border: #30363d;
+    --text: #e6edf3;
+    --text-muted: #8b949e;
+    --green: #00c853;
+    --green-dim: rgba(0,200,83,0.12);
+    --red: #ff4444;
+    --red-dim: rgba(255,68,68,0.12);
+    --yellow: #ffd700;
+    --blue: #58a6ff;
+    --orange: #ff8c00;
+    --purple: #bc8cff;
+
+    --id-color: #ff8c00;
+    --in-color: #4fc3f7;
+    --br-color: #ffd700;
+  }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    font-size: 13px;
+  }
+
+  /* ─── HEADER ─── */
+  .header {
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    background: rgba(13,17,23,0.95);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border);
+    padding: 14px 24px;
+    display: flex;
+    align-items: center;
+    gap: 24px;
+    flex-wrap: wrap;
+  }
+
+  .header-title {
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--text);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .header-title span.dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: var(--green);
+    display: inline-block;
+    animation: pulse 2s infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.4; }
+  }
+
+  .header-sub {
+    color: var(--text-muted);
+    font-size: 12px;
+  }
+
+  .persona-switcher {
+    display: flex;
+    gap: 8px;
+    margin-left: auto;
+  }
+
+  .persona-btn {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 14px;
+    border-radius: 20px;
+    border: 1.5px solid var(--border);
+    background: transparent;
+    color: var(--text-muted);
+    cursor: pointer;
+    font-size: 12px;
+    font-weight: 600;
+    transition: all 0.2s;
+  }
+
+  .persona-btn:hover { border-color: #555; color: var(--text); }
+
+  .persona-btn.active-id { border-color: var(--id-color); color: var(--id-color); background: rgba(255,140,0,0.1); }
+  .persona-btn.active-in { border-color: var(--in-color); color: var(--in-color); background: rgba(79,195,247,0.1); }
+  .persona-btn.active-br { border-color: var(--br-color); color: var(--br-color); background: rgba(255,215,0,0.1); }
+
+  .legend {
+    display: flex;
+    gap: 16px;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 11px;
+    color: var(--text-muted);
+  }
+
+  .legend-dot {
+    width: 8px; height: 8px;
+    border-radius: 2px;
+  }
+
+  /* ─── MAIN SCROLL ─── */
+  .cjm-wrapper {
+    overflow-x: auto;
+    padding: 24px;
+    padding-bottom: 0;
+  }
+
+  .cjm-table {
+    display: grid;
+    grid-template-columns: 120px repeat(7, minmax(220px, 1fr));
+    min-width: 1720px;
+    gap: 0;
+  }
+
+  /* Row labels */
+  .row-label-col {
+    display: contents;
+  }
+
+  .row-header {
+    position: sticky;
+    left: 0;
+    z-index: 10;
+    background: var(--bg);
+    border-right: 1px solid var(--border);
+    padding: 10px 12px;
+    display: flex;
+    align-items: center;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  /* Stage headers */
+  .stage-header {
+    padding: 14px 16px;
+    border-bottom: 2px solid var(--border);
+    border-right: 1px solid var(--border);
+    background: var(--bg2);
+  }
+
+  .stage-num {
+    font-size: 10px;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    margin-bottom: 4px;
+  }
+
+  .stage-name {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--text);
+    margin-bottom: 2px;
+  }
+
+  .stage-name-ru {
+    font-size: 11px;
+    color: var(--text-muted);
+  }
+
+  /* Cells */
+  .cell {
+    padding: 12px 14px;
+    border-bottom: 1px solid var(--border);
+    border-right: 1px solid var(--border);
+    vertical-align: top;
+    transition: background 0.15s;
+  }
+
+  .cell:hover { background: var(--bg2); }
+
+  /* Actions */
+  .actions-list {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+
+  .actions-list li {
+    color: var(--text);
+    line-height: 1.4;
+    padding-left: 12px;
+    position: relative;
+    font-size: 12px;
+  }
+
+  .actions-list li::before {
+    content: '→';
+    position: absolute;
+    left: 0;
+    color: var(--text-muted);
+    font-size: 10px;
+  }
+
+  /* Touchpoints */
+  .touchpoints {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+  }
+
+  .tp-tag {
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 2px 8px;
+    font-size: 11px;
+    color: var(--text-muted);
+    white-space: nowrap;
+    transition: all 0.15s;
+  }
+
+  .tp-tag:hover { border-color: #555; color: var(--text); }
+  .tp-tag.id { border-color: rgba(255,140,0,0.4); color: var(--id-color); }
+  .tp-tag.in { border-color: rgba(79,195,247,0.4); color: var(--in-color); }
+  .tp-tag.br { border-color: rgba(255,215,0,0.4); color: var(--br-color); }
+
+  /* Emotion */
+  .emotion-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 10px;
+    border-radius: 16px;
+    font-size: 12px;
+    font-weight: 600;
+    margin-bottom: 4px;
+  }
+
+  .em-positive { background: rgba(0,200,83,0.15); color: var(--green); border: 1px solid rgba(0,200,83,0.3); }
+  .em-neutral { background: rgba(139,148,158,0.15); color: var(--text-muted); border: 1px solid rgba(139,148,158,0.3); }
+  .em-negative { background: rgba(255,68,68,0.15); color: var(--red); border: 1px solid rgba(255,68,68,0.3); }
+  .em-peak { background: rgba(0,200,83,0.25); color: #00e676; border: 1px solid rgba(0,200,83,0.5); }
+  .em-crisis { background: rgba(255,68,68,0.25); color: #ff6b6b; border: 1px solid rgba(255,68,68,0.5); }
+
+  .emotion-desc { font-size: 11px; color: var(--text-muted); margin-top: 4px; line-height: 1.4; }
+
+  /* Metrics */
+  .metrics-grid {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .metric-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 11px;
+  }
+
+  .metric-geo {
+    font-size: 13px;
+    flex-shrink: 0;
+  }
+
+  .metric-items {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+
+  .metric-pill {
+    background: var(--bg3);
+    border-radius: 6px;
+    padding: 2px 7px;
+    font-size: 10px;
+    color: var(--text-muted);
+    border: 1px solid var(--border);
+  }
+
+  .metric-pill strong {
+    color: var(--text);
+  }
+
+  .metric-pill.highlight {
+    border-color: rgba(0,200,83,0.4);
+    color: var(--green);
+  }
+
+  .metric-pill.highlight strong { color: var(--green); }
+
+  /* Pain & Opportunity */
+  .expandable {
+    cursor: pointer;
+    user-select: none;
+  }
+
+  .expand-header {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    padding: 3px 0;
+    margin-bottom: 4px;
+  }
+
+  .expand-header.pain { color: var(--red); }
+  .expand-header.opportunity { color: var(--green); }
+
+  .expand-icon {
+    font-size: 9px;
+    transition: transform 0.2s;
+    color: var(--text-muted);
+  }
+
+  .expand-icon.open { transform: rotate(90deg); }
+
+  .expand-body {
+    display: none;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .expand-body.visible { display: flex; }
+
+  .pain-item, .opp-item {
+    font-size: 11px;
+    line-height: 1.4;
+    padding: 4px 8px;
+    border-radius: 6px;
+    border-left: 2px solid;
+  }
+
+  .pain-item {
+    background: var(--red-dim);
+    border-color: var(--red);
+    color: #ffaaaa;
+  }
+
+  .opp-item {
+    background: var(--green-dim);
+    border-color: var(--green);
+    color: #aaeeaa;
+  }
+
+  /* Stage col highlight on hover */
+  .stage-col {
+    display: contents;
+  }
+
+  /* ─── EMOTION CURVE ─── */
+  .emotion-curve-section {
+    padding: 24px;
+    padding-top: 16px;
+  }
+
+  .section-title {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    margin-bottom: 16px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .curve-container {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px 24px;
+    position: relative;
+  }
+
+  #emotion-svg {
+    width: 100%;
+    height: 160px;
+    overflow: visible;
+  }
+
+  .curve-labels {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 0;
+    margin-top: 8px;
+    padding: 0 4%;
+  }
+
+  .curve-label {
+    text-align: center;
+    font-size: 10px;
+    color: var(--text-muted);
+    line-height: 1.3;
+  }
+
+  .curve-label strong {
+    display: block;
+    color: var(--text);
+    font-size: 11px;
+  }
+
+  /* ─── COMPETITOR SECTION ─── */
+  .competitors-section {
+    padding: 0 24px 24px;
+  }
+
+  .comp-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 16px;
+  }
+
+  .comp-card {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px;
+  }
+
+  .comp-geo {
+    font-size: 14px;
+    font-weight: 700;
+    margin-bottom: 10px;
+  }
+
+  .comp-list {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .comp-list li {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 11px;
+    padding: 4px 0;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .comp-list li:last-child { border-bottom: none; }
+
+  .comp-name { color: var(--text); font-weight: 600; }
+  .comp-visits { color: var(--text-muted); }
+  .comp-threat { font-size: 10px; padding: 2px 6px; border-radius: 10px; }
+  .threat-high { background: rgba(255,68,68,0.2); color: var(--red); }
+  .threat-med { background: rgba(255,215,0,0.15); color: var(--yellow); }
+
+  /* ─── PERSONA DATA (hidden/shown) ─── */
+  [data-persona] { display: none; }
+  [data-persona].active { display: block; }
+  [data-persona-flex] { display: none; }
+  [data-persona-flex].active { display: flex; }
+  [data-persona-grid] { display: none; }
+  [data-persona-grid].active { display: grid; }
+
+  /* ─── FOOTER ─── */
+  .footer {
+    padding: 16px 24px;
+    border-top: 1px solid var(--border);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .footer-source {
+    font-size: 11px;
+    color: var(--text-muted);
+  }
+
+  .footer-meta {
+    font-size: 11px;
+    color: var(--text-muted);
+    display: flex;
+    gap: 16px;
+  }
+
+  /* Scrollbar */
+  ::-webkit-scrollbar { height: 6px; width: 6px; }
+  ::-webkit-scrollbar-track { background: var(--bg); }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+  ::-webkit-scrollbar-thumb:hover { background: #555; }
+
+  .divider { width: 1px; height: 20px; background: var(--border); }
+</style>
+</head>
+<body>
+
+<!-- ─── HEADER ─── -->
+<div class="header">
+  <div>
+    <div class="header-title">
+      <span class="dot"></span>
+      Customer Journey Map — Prediction Markets Platform
+    </div>
+    <div class="header-sub">Polymarket-type · Мужчины 25–34 · ~165 млн TAM · $157 млрд рынок</div>
+  </div>
+
+  <div class="legend">
+    <div class="legend-item"><div class="legend-dot" style="background:var(--red)"></div> Pain point</div>
+    <div class="legend-item"><div class="legend-dot" style="background:var(--green)"></div> Opportunity</div>
+    <div class="legend-item"><div class="legend-dot" style="background:var(--id-color)"></div> 🇮🇩 Индонезия</div>
+    <div class="legend-item"><div class="legend-dot" style="background:var(--in-color)"></div> 🇮🇳 Индия</div>
+    <div class="legend-item"><div class="legend-dot" style="background:var(--br-color)"></div> 🇧🇷 Бразилия</div>
+  </div>
+
+  <div class="persona-switcher">
+    <button class="persona-btn active-id" onclick="switchPersona('id')">🇮🇩 Andi</button>
+    <button class="persona-btn" onclick="switchPersona('in')">🇮🇳 Arjun</button>
+    <button class="persona-btn" onclick="switchPersona('br')">🇧🇷 Lucas</button>
+    <button class="persona-btn" onclick="switchPersona('all')" style="font-size:11px">Все</button>
+  </div>
+</div>
+
+<!-- ─── CJM TABLE ─── -->
+<div class="cjm-wrapper">
+<div class="cjm-table">
+
+  <!-- Stage headers row -->
+  <div class="row-header" style="border-bottom:2px solid var(--border); background:var(--bg2);">Этап</div>
+
+  <!-- Stage 1 -->
+  <div class="stage-header">
+    <div class="stage-num">Stage 01</div>
+    <div class="stage-name">Discovery</div>
+    <div class="stage-name-ru">Осознание</div>
+  </div>
+  <!-- Stage 2 -->
+  <div class="stage-header">
+    <div class="stage-num">Stage 02</div>
+    <div class="stage-name">Registration</div>
+    <div class="stage-name-ru">Регистрация & Онбординг</div>
+  </div>
+  <!-- Stage 3 -->
+  <div class="stage-header">
+    <div class="stage-num">Stage 03</div>
+    <div class="stage-name">Exploration</div>
+    <div class="stage-name-ru">Изучение рынков</div>
+  </div>
+  <!-- Stage 4 -->
+  <div class="stage-header">
+    <div class="stage-num">Stage 04</div>
+    <div class="stage-name">First Bet</div>
+    <div class="stage-name-ru">Первая ставка</div>
+  </div>
+  <!-- Stage 5 -->
+  <div class="stage-header">
+    <div class="stage-num">Stage 05</div>
+    <div class="stage-name">Active Usage</div>
+    <div class="stage-name-ru">Активное использование</div>
+  </div>
+  <!-- Stage 6 -->
+  <div class="stage-header">
+    <div class="stage-num">Stage 06</div>
+    <div class="stage-name">Settlement</div>
+    <div class="stage-name-ru">Расчёт & Вывод</div>
+  </div>
+  <!-- Stage 7 -->
+  <div class="stage-header">
+    <div class="stage-num">Stage 07</div>
+    <div class="stage-name">Retention / Churn</div>
+    <div class="stage-name-ru">Удержание / Отток</div>
+  </div>
+
+  <!-- ─── ROW: ACTIONS ─── -->
+  <div class="row-header">Действия</div>
+
+  <div class="cell">
+    <ul class="actions-list">
+      <li>Видит пост/статью о prediction markets</li>
+      <li>Кликает по ссылке, читает лендинг</li>
+      <li>Ищет отзывы и информацию</li>
+    </ul>
+  </div>
+  <div class="cell">
+    <ul class="actions-list">
+      <li>Переходит на сайт</li>
+      <li>Подключает кошелёк (MetaMask/Phantom)</li>
+      <li>Проходит верификацию</li>
+      <li>Пополняет счёт</li>
+    </ul>
+  </div>
+  <div class="cell">
+    <ul class="actions-list">
+      <li>Просматривает активные рынки</li>
+      <li>Фильтрует по категориям</li>
+      <li>Читает условия резолюции</li>
+      <li>Изучает цены и объёмы</li>
+    </ul>
+  </div>
+  <div class="cell">
+    <ul class="actions-list">
+      <li>Выбирает рынок и исход</li>
+      <li>Вводит сумму ставки</li>
+      <li>Подтверждает транзакцию в кошельке</li>
+      <li>Ждёт подтверждения</li>
+    </ul>
+  </div>
+  <div class="cell">
+    <ul class="actions-list">
+      <li>Отслеживает открытые позиции</li>
+      <li>Добавляет новые ставки</li>
+      <li>Читает комментарии к рынкам</li>
+      <li>Делится с друзьями / в TG</li>
+    </ul>
+  </div>
+  <div class="cell">
+    <ul class="actions-list">
+      <li>Рынок закрывается</li>
+      <li>Ждёт резолюцию оракула</li>
+      <li>Запрашивает вывод средств</li>
+      <li>Ждёт транзакцию</li>
+    </ul>
+  </div>
+  <div class="cell">
+    <ul class="actions-list">
+      <li>Возвращается за новыми рынками</li>
+      <li>Рекомендует друзьям (или нет)</li>
+      <li>Уходит к конкурентам</li>
+    </ul>
+  </div>
+
+  <!-- ─── ROW: TOUCHPOINTS ─── -->
+  <div class="row-header">Touchpoints</div>
+
+  <!-- S1 Touchpoints -->
+  <div class="cell">
+    <!-- ID -->
+    <div data-persona="id" class="active" style="margin-bottom:6px">
+      <div style="font-size:10px;color:var(--id-color);font-weight:700;margin-bottom:4px">🇮🇩 Andi</div>
+      <div class="touchpoints">
+        <span class="tp-tag id">Instagram 81.7%</span>
+        <span class="tp-tag id">YouTube 40.5%</span>
+        <span class="tp-tag id">TikTok 19.7%</span>
+        <span class="tp-tag id">Telegram</span>
+      </div>
+    </div>
+    <!-- IN -->
+    <div data-persona="in" style="margin-bottom:6px">
+      <div style="font-size:10px;color:var(--in-color);font-weight:700;margin-bottom:4px">🇮🇳 Arjun</div>
+      <div class="touchpoints">
+        <span class="tp-tag in">Twitter/X</span>
+        <span class="tp-tag in">YouTube</span>
+        <span class="tp-tag in">Dream11-контекст</span>
+        <span class="tp-tag in">Reddit</span>
+      </div>
+    </div>
+    <!-- BR -->
+    <div data-persona="br" style="margin-bottom:6px">
+      <div style="font-size:10px;color:var(--br-color);font-weight:700;margin-bottom:4px">🇧🇷 Lucas</div>
+      <div class="touchpoints">
+        <span class="tp-tag br">Google Search</span>
+        <span class="tp-tag br">Отзовики (ORM)</span>
+        <span class="tp-tag br">Bet365-среда</span>
+        <span class="tp-tag br">YouTube</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- S2 Touchpoints -->
+  <div class="cell">
+    <div class="touchpoints" style="margin-bottom:8px">
+      <span class="tp-tag">Лендинг</span>
+      <span class="tp-tag">MetaMask</span>
+      <span class="tp-tag">Phantom</span>
+      <span class="tp-tag">Email</span>
+    </div>
+    <div style="font-size:11px;color:var(--red);background:var(--red-dim);padding:5px 8px;border-radius:6px;border-left:2px solid var(--red)">
+      ⚠️ Polymarket требует крипто-кошелёк — главный барьер для массовой аудитории
+    </div>
+  </div>
+
+  <!-- S3 Touchpoints -->
+  <div class="cell">
+    <div class="touchpoints" style="margin-bottom:6px">
+      <span class="tp-tag">Маркетплейс</span>
+      <span class="tp-tag">Поиск</span>
+      <span class="tp-tag">Категории</span>
+    </div>
+    <div data-persona="id" class="active" style="font-size:11px;color:var(--id-color);margin-top:4px">
+      📱 56% — mobile (Polymarket) · OlympTrade 68% mobile
+    </div>
+    <div data-persona="in" style="font-size:11px;color:var(--in-color);margin-top:4px">
+      📱 Desktop 51% (Kalshi) · mobile-first тренд
+    </div>
+    <div data-persona="br" style="font-size:11px;color:var(--br-color);margin-top:4px">
+      📱 Mobile-first · 88% используют tech для фин. решений
+    </div>
+  </div>
+
+  <!-- S4 Touchpoints -->
+  <div class="cell">
+    <div class="touchpoints" style="margin-bottom:6px">
+      <span class="tp-tag">Market page</span>
+      <span class="tp-tag">Wallet popup</span>
+      <span class="tp-tag">Email confirm</span>
+    </div>
+    <div data-persona="id" class="active" style="font-size:11px;color:var(--red);margin-top:4px">Нет OVO/GoPay</div>
+    <div data-persona="in" style="font-size:11px;color:var(--red);margin-top:4px">Нет UPI → фин. мониторинг</div>
+    <div data-persona="br" style="font-size:11px;color:var(--red);margin-top:4px">Нет Pix → CAC $87</div>
+  </div>
+
+  <!-- S5 Touchpoints -->
+  <div class="cell">
+    <div class="touchpoints" style="margin-bottom:6px">
+      <span class="tp-tag">Dashboard</span>
+      <span class="tp-tag">Push-уведомления</span>
+      <span class="tp-tag">Telegram</span>
+      <span class="tp-tag">Leaderboard</span>
+    </div>
+    <div data-persona="id" class="active" style="font-size:11px;color:var(--id-color);margin-top:4px">🎮 Mabar: voice chat 2+ ч = prime time</div>
+    <div data-persona="in" style="font-size:11px;color:var(--in-color);margin-top:4px">🏏 IPL-пик · Dream11-привычки</div>
+    <div data-persona="br" style="font-size:11px;color:var(--br-color);margin-top:4px">⚽ Flamengo · 18% ставят за любимую команду</div>
+  </div>
+
+  <!-- S6 Touchpoints -->
+  <div class="cell">
+    <div class="touchpoints">
+      <span class="tp-tag">Email notification</span>
+      <span class="tp-tag">Portfolio</span>
+      <span class="tp-tag">Withdrawal UI</span>
+      <span class="tp-tag">Оракул</span>
+    </div>
+  </div>
+
+  <!-- S7 Touchpoints -->
+  <div class="cell">
+    <div class="touchpoints">
+      <span class="tp-tag">Email re-engagement</span>
+      <span class="tp-tag">Telegram</span>
+      <span class="tp-tag">Referral</span>
+    </div>
+  </div>
+
+  <!-- ─── ROW: EMOTIONS ─── -->
+  <div class="row-header">Эмоции</div>
+
+  <div class="cell">
+    <div class="emotion-badge em-neutral">🤔 Любопытство +1</div>
+    <div class="emotion-badge em-negative">😒 Скептицизм −1</div>
+    <div class="emotion-desc">"Это очередной скам? Законно ли это?"</div>
+  </div>
+
+  <div class="cell">
+    <div class="emotion-badge em-negative">😰 Тревога −1</div>
+    <div class="emotion-badge em-positive">😌 Облегчение +1</div>
+    <div class="emotion-desc">Страх взлома, непонимание gas fees → успех после регистрации</div>
+  </div>
+
+  <div class="cell">
+    <div class="emotion-badge em-positive">🧐 Интерес +1</div>
+    <div class="emotion-badge em-negative">😵 Растерянность −1</div>
+    <div class="emotion-desc">Много рынков, непонятные условия резолюции</div>
+  </div>
+
+  <div class="cell">
+    <div class="emotion-badge em-peak">🔥 Азарт +2</div>
+    <div class="emotion-badge em-negative">😬 Страх потери −1</div>
+    <div class="emotion-desc">Пик вовлечённости — момент максимального риска оттока</div>
+  </div>
+
+  <div class="cell">
+    <div class="emotion-badge em-peak">💪 Вовлечённость +2</div>
+    <div class="emotion-badge em-negative">😤 Стресс −1</div>
+    <div class="emotion-desc">
+      <span data-persona="id" class="active">Mabar-эффект усиливает социальное вовлечение</span>
+      <span data-persona="in">IPL-пик: эмоции на максимуме</span>
+      <span data-persona="br">Спорт = культура, эмоции сильнее</span>
+    </div>
+  </div>
+
+  <div class="cell">
+    <div class="emotion-badge em-neutral">⏳ Ожидание 0</div>
+    <div class="emotion-badge em-peak">🎉 Удовлетворение +2</div>
+    <div class="emotion-badge em-crisis">😡 Разочарование −2</div>
+    <div class="emotion-desc">Бинарный исход: выиграл = лояльность, проиграл + боль с выводом = отток</div>
+  </div>
+
+  <div class="cell">
+    <div data-persona="id" class="active">
+      <div class="emotion-badge em-positive">❤️ Лояльность +1</div>
+      <div class="emotion-desc">Если Mabar-механика сработала — высокий retention</div>
+    </div>
+    <div data-persona="in">
+      <div class="emotion-badge em-negative">😞 Разочарование −2</div>
+      <div class="emotion-desc">Проблемы с выводом → уход к OlympTrade (40% рынка!)</div>
+    </div>
+    <div data-persona="br">
+      <div class="emotion-badge em-neutral">🤷 Нейтрально 0</div>
+      <div class="emotion-desc">Высокий CAC $87 + низкий CR1 4% → нужен ORM и доверие</div>
+    </div>
+  </div>
+
+  <!-- ─── ROW: METRICS ─── -->
+  <div class="row-header">Метрики</div>
+
+  <div class="cell">
+    <div style="font-size:11px;color:var(--text-muted)">Источники трафика Polymarket:</div>
+    <div class="metrics-grid" style="margin-top:6px">
+      <div class="metric-row">
+        <span class="metric-geo">🇮🇳</span>
+        <div class="metric-items">
+          <span class="metric-pill"><strong>6.08%</strong> трафика</span>
+          <span class="metric-pill"><strong>2.33M</strong> визитов</span>
+        </div>
+      </div>
+      <div class="metric-row">
+        <span class="metric-geo">🇮🇩</span>
+        <div class="metric-items">
+          <span class="metric-pill"><strong>1.27%</strong></span>
+          <span class="metric-pill"><strong>488K</strong> визитов</span>
+        </div>
+      </div>
+      <div class="metric-row">
+        <span class="metric-geo">🇧🇷</span>
+        <div class="metric-items">
+          <span class="metric-pill"><strong>1.27%</strong></span>
+          <span class="metric-pill"><strong>488K</strong> визитов</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="cell">
+    <div class="metrics-grid">
+      <div class="metric-row">
+        <span class="metric-geo">🇮🇩</span>
+        <div class="metric-items">
+          <span class="metric-pill">CR1 <strong>10.3%</strong></span>
+          <span class="metric-pill">CAC <strong>$34</strong></span>
+        </div>
+      </div>
+      <div class="metric-row">
+        <span class="metric-geo">🇮🇳</span>
+        <div class="metric-items">
+          <span class="metric-pill highlight">CR1 <strong>12.6%</strong></span>
+          <span class="metric-pill highlight">CAC <strong>$4</strong> 🔥</span>
+        </div>
+      </div>
+      <div class="metric-row">
+        <span class="metric-geo">🇧🇷</span>
+        <div class="metric-items">
+          <span class="metric-pill">CR1 <strong>4%</strong></span>
+          <span class="metric-pill" style="border-color:rgba(255,68,68,0.4);color:var(--red)">CAC <strong>$87</strong></span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="cell">
+    <div style="font-size:11px;color:var(--text-muted)">Mobile vs Desktop:</div>
+    <div class="metrics-grid" style="margin-top:6px">
+      <div class="metric-row">
+        <div class="metric-items">
+          <span class="metric-pill">Polymarket <strong>56%</strong> mobile</span>
+        </div>
+      </div>
+      <div class="metric-row">
+        <div class="metric-items">
+          <span class="metric-pill highlight">OlympTrade <strong>68%</strong> mobile</span>
+        </div>
+      </div>
+      <div class="metric-row">
+        <div class="metric-items">
+          <span class="metric-pill">Kalshi <strong>51%</strong> desktop</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="cell">
+    <div class="metrics-grid">
+      <div class="metric-row">
+        <span class="metric-geo">🇮🇩</span>
+        <div class="metric-items">
+          <span class="metric-pill">CR2 <strong>27.6%</strong></span>
+          <span class="metric-pill">FTD <strong>$14.44</strong></span>
+        </div>
+      </div>
+      <div class="metric-row">
+        <span class="metric-geo">🇮🇳</span>
+        <div class="metric-items">
+          <span class="metric-pill">CR2 <strong>11.2%</strong></span>
+          <span class="metric-pill">FTD <strong>$18</strong></span>
+        </div>
+      </div>
+      <div class="metric-row">
+        <span class="metric-geo">🇧🇷</span>
+        <div class="metric-items">
+          <span class="metric-pill highlight">CR2 <strong>25.2%</strong></span>
+          <span class="metric-pill">FTD <strong>$25.20</strong></span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="cell">
+    <div data-persona="id" class="active" style="font-size:11px;color:var(--id-color)">
+      🎮 Mabar = 2+ часа вместе = opportunity для group betting
+    </div>
+    <div data-persona="in" style="font-size:11px;color:var(--in-color)">
+      🏏 IPL-пик: Dream11 370M пользователей — прямой конкурент
+    </div>
+    <div data-persona="br" style="font-size:11px;color:var(--br-color)">
+      ⚽ Легальный рынок с 2025 · 72% ставят "for fun"
+    </div>
+  </div>
+
+  <div class="cell">
+    <div style="font-size:11px;color:var(--text-muted);margin-bottom:6px">Скорость вывода:</div>
+    <div class="metric-pill" style="display:inline-block;margin-bottom:4px">Крипто-вывод: <strong>часы/дни</strong></div><br>
+    <div class="metric-pill highlight" style="display:inline-block;margin-bottom:4px">🇧🇷 Pix: <strong>мгновенно</strong></div><br>
+    <div class="metric-pill highlight" style="display:inline-block">🇮🇳 UPI: <strong>мгновенно</strong></div>
+  </div>
+
+  <div class="cell">
+    <div style="font-size:11px;color:var(--text-muted);margin-bottom:6px">Главный конкурент:</div>
+    <div data-persona="id" class="active">
+      <span class="metric-pill" style="border-color:rgba(255,68,68,0.4);color:var(--red)">OlympTrade <strong>73K</strong> 🇮🇩</span>
+    </div>
+    <div data-persona="in">
+      <span class="metric-pill" style="border-color:rgba(255,68,68,0.4);color:var(--red)">OlympTrade <strong>716K = 40%</strong> 🔥</span>
+    </div>
+    <div data-persona="br">
+      <span class="metric-pill" style="border-color:rgba(255,68,68,0.4);color:var(--red)">OlympTrade <strong>67K</strong> 🇧🇷</span>
+    </div>
+  </div>
+
+  <!-- ─── ROW: PAIN POINTS ─── -->
+  <div class="row-header">Pain Points</div>
+
+  <!-- S1 Pain -->
+  <div class="cell">
+    <div class="expandable" onclick="toggleExpand(this)">
+      <div class="expand-header pain"><span class="expand-icon open">▶</span> Боли (3)</div>
+      <div class="expand-body visible">
+        <div class="pain-item">Нет доверия — "очередной скам?"</div>
+        <div class="pain-item">Непонятно, законно ли в моей стране</div>
+        <div class="pain-item">Нет локального контента и объяснений</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- S2 Pain -->
+  <div class="cell">
+    <div class="expandable" onclick="toggleExpand(this)">
+      <div class="expand-header pain"><span class="expand-icon open">▶</span> Боли (4)</div>
+      <div class="expand-body visible">
+        <div class="pain-item">Web3-онбординг слишком сложен для массовой аудитории</div>
+        <div class="pain-item">Страх взлома кошелька и потери средств</div>
+        <div class="pain-item">Непонимание gas fees</div>
+        <div class="pain-item">Нет custodial опции / social login</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- S3 Pain -->
+  <div class="cell">
+    <div class="expandable" onclick="toggleExpand(this)">
+      <div class="expand-header pain"><span class="expand-icon open">▶</span> Боли (5)</div>
+      <div class="expand-body visible">
+        <div class="pain-item">🇮🇩 Нет Bahasa Indonesia, нет esports/Mobile Legends</div>
+        <div class="pain-item">🇮🇳 Нет крикет/IPL рынков</div>
+        <div class="pain-item">🇧🇷 Нет Flamengo/футбол, нет Portuguese UI</div>
+        <div class="pain-item">Слишком много рынков без персонализации</div>
+        <div class="pain-item">Непонятные условия резолюции</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- S4 Pain -->
+  <div class="cell">
+    <div class="expandable" onclick="toggleExpand(this)">
+      <div class="expand-header pain"><span class="expand-icon open">▶</span> Боли (5)</div>
+      <div class="expand-body visible">
+        <div class="pain-item">🇮🇩 Нет OVO/GoPay — только крипто (барьер)</div>
+        <div class="pain-item">🇮🇳 Нет UPI — фин. мониторинг, много фродеров</div>
+        <div class="pain-item">🇧🇷 Нет Pix → CAC $87, культура отзывов тормозит</div>
+        <div class="pain-item">Высокие gas fees за транзакцию</div>
+        <div class="pain-item">Нет undo / нет paper trading для новичков</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- S5 Pain -->
+  <div class="cell">
+    <div class="expandable" onclick="toggleExpand(this)">
+      <div class="expand-header pain"><span class="expand-icon open">▶</span> Боли (4)</div>
+      <div class="expand-body visible">
+        <div class="pain-item">Нет мобильного приложения (Polymarket — desktop-heavy)</div>
+        <div class="pain-item">Плохие и редкие push-уведомления</div>
+        <div class="pain-item">Нет P&L-аналитики и статистики</div>
+        <div class="pain-item">Нет social / group betting механик</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- S6 Pain -->
+  <div class="cell">
+    <div class="expandable" onclick="toggleExpand(this)">
+      <div class="expand-header pain"><span class="expand-icon open">▶</span> Боли (3)</div>
+      <div class="expand-body visible">
+        <div class="pain-item">Споры о резолюции — непрозрачный оракул</div>
+        <div class="pain-item">Долгий вывод через крипто (vs мгновенный Pix/UPI)</div>
+        <div class="pain-item">Высокие комиссии bridge-транзакций</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- S7 Pain -->
+  <div class="cell">
+    <div class="expandable" onclick="toggleExpand(this)">
+      <div class="expand-header pain"><span class="expand-icon open">▶</span> Боли (3)</div>
+      <div class="expand-body visible">
+        <div class="pain-item">Скучные/повторяющиеся рынки без локального контекста</div>
+        <div class="pain-item">Нет ценности для малых ставок (&lt;$20)</div>
+        <div class="pain-item">OlympTrade/Kalshi активно переманивают аудиторию</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ─── ROW: OPPORTUNITIES ─── -->
+  <div class="row-header">Opportunities</div>
+
+  <!-- S1 Opp -->
+  <div class="cell">
+    <div class="expandable" onclick="toggleExpand(this)">
+      <div class="expand-header opportunity"><span class="expand-icon open">▶</span> Идеи (3)</div>
+      <div class="expand-body visible">
+        <div class="opp-item">Локализованный SEO-контент (Bahasa, Hindi, Portuguese)</div>
+        <div class="opp-item">Образовательные видео на YouTube/TikTok с local influencers</div>
+        <div class="opp-item">Прозрачная страница "Как работает платформа" на local языках</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- S2 Opp -->
+  <div class="cell">
+    <div class="expandable" onclick="toggleExpand(this)">
+      <div class="expand-header opportunity"><span class="expand-icon open">▶</span> Идеи (3)</div>
+      <div class="expand-body visible">
+        <div class="opp-item">Custodial wallet — убрать барьер MetaMask для новичков</div>
+        <div class="opp-item">Social login (Google/Telegram) → потом миграция в Web3</div>
+        <div class="opp-item">Simplified onboarding: 3 шага вместо 7</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- S3 Opp -->
+  <div class="cell">
+    <div class="expandable" onclick="toggleExpand(this)">
+      <div class="expand-header opportunity"><span class="expand-icon open">▶</span> Идеи (4)</div>
+      <div class="expand-body visible">
+        <div class="opp-item">🇮🇩 Локальные рынки: Mobile Legends, esports, IndoXXI</div>
+        <div class="opp-item">🇮🇳 IPL / крикет рынки → выйти на аудиторию Dream11</div>
+        <div class="opp-item">🇧🇷 Flamengo / Brasileirão рынки</div>
+        <div class="opp-item">Trending-секция с персонализацией по ГЕО</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- S4 Opp -->
+  <div class="cell">
+    <div class="expandable" onclick="toggleExpand(this)">
+      <div class="expand-header opportunity"><span class="expand-icon open">▶</span> Идеи (4)</div>
+      <div class="expand-body visible">
+        <div class="opp-item">🇮🇩 Интеграция OVO/GoPay/Dana для депозита</div>
+        <div class="opp-item">🇮🇳 UPI интеграция → снижение CAC с текущего + решение billing</div>
+        <div class="opp-item">🇧🇷 Pix интеграция → снижение CAC с $87</div>
+        <div class="opp-item">Paper trading режим для онбординга новичков</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- S5 Opp -->
+  <div class="cell">
+    <div class="expandable" onclick="toggleExpand(this)">
+      <div class="expand-header opportunity"><span class="expand-icon open">▶</span> Идеи (4)</div>
+      <div class="expand-body visible">
+        <div class="opp-item">🇮🇩 Group betting "Mabar mode" — ставить вместе с друзьями</div>
+        <div class="opp-item">Mobile app (React Native/Flutter) — особенно критично для ID/IN</div>
+        <div class="opp-item">P&L аналитика и статистика прогнозов</div>
+        <div class="opp-item">Telegram-бот для уведомлений и быстрых ставок</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- S6 Opp -->
+  <div class="cell">
+    <div class="expandable" onclick="toggleExpand(this)">
+      <div class="expand-header opportunity"><span class="expand-icon open">▶</span> Идеи (3)</div>
+      <div class="expand-body visible">
+        <div class="opp-item">Прозрачный публичный оракул с историей резолюций</div>
+        <div class="opp-item">Fast withdrawal через локальные платёжки (Pix/UPI)</div>
+        <div class="opp-item">Чёткие правила резолюции на странице каждого рынка</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- S7 Opp -->
+  <div class="cell">
+    <div class="expandable" onclick="toggleExpand(this)">
+      <div class="expand-header opportunity"><span class="expand-icon open">▶</span> Идеи (3)</div>
+      <div class="expand-body visible">
+        <div class="opp-item">🇮🇩 Referral "Mabar" — приводи друзей, ставьте вместе</div>
+        <div class="opp-item">Gamification: стрики, достижения, leaderboard по ГЕО</div>
+        <div class="opp-item">Новые категории рынков под локальные события каждую неделю</div>
+      </div>
+    </div>
+  </div>
+
+</div><!-- /cjm-table -->
+</div><!-- /cjm-wrapper -->
+
+<!-- ─── EMOTION CURVE ─── -->
+<div class="emotion-curve-section">
+  <div class="section-title">
+    <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M1 10 C3 10, 4 3, 6 3 C8 3, 8 12, 10 5 C11 2, 12 7, 13 7" stroke="#00c853" stroke-width="1.5" fill="none" stroke-linecap="round"/></svg>
+    Эмоциональная кривая
+  </div>
+  <div class="curve-container">
+    <svg id="emotion-svg" viewBox="0 0 900 140" preserveAspectRatio="xMidYMid meet">
+      <!-- Grid lines -->
+      <line x1="50" y1="20" x2="880" y2="20" stroke="#30363d" stroke-width="0.5" stroke-dasharray="4,4"/>
+      <line x1="50" y1="50" x2="880" y2="50" stroke="#30363d" stroke-width="0.5" stroke-dasharray="4,4"/>
+      <line x1="50" y1="70" x2="880" y2="70" stroke="#30363d" stroke-width="1" stroke-dasharray="0"/>
+      <line x1="50" y1="90" x2="880" y2="90" stroke="#30363d" stroke-width="0.5" stroke-dasharray="4,4"/>
+      <line x1="50" y1="120" x2="880" y2="120" stroke="#30363d" stroke-width="0.5" stroke-dasharray="4,4"/>
+
+      <!-- Y labels -->
+      <text x="42" y="23" fill="#8b949e" font-size="9" text-anchor="end">+2</text>
+      <text x="42" y="53" fill="#8b949e" font-size="9" text-anchor="end">+1</text>
+      <text x="42" y="73" fill="#8b949e" font-size="9" text-anchor="end">0</text>
+      <text x="42" y="93" fill="#8b949e" font-size="9" text-anchor="end">−1</text>
+      <text x="42" y="123" fill="#8b949e" font-size="9" text-anchor="end">−2</text>
+
+      <!-- Stage vertical lines -->
+      <line x1="170" y1="15" x2="170" y2="130" stroke="#30363d" stroke-width="0.5"/>
+      <line x1="290" y1="15" x2="290" y2="130" stroke="#30363d" stroke-width="0.5"/>
+      <line x1="410" y1="15" x2="410" y2="130" stroke="#30363d" stroke-width="0.5"/>
+      <line x1="530" y1="15" x2="530" y2="130" stroke="#30363d" stroke-width="0.5"/>
+      <line x1="650" y1="15" x2="650" y2="130" stroke="#30363d" stroke-width="0.5"/>
+      <line x1="770" y1="15" x2="770" y2="130" stroke="#30363d" stroke-width="0.5"/>
+
+      <!-- CURVE: Andi 🇮🇩 (orange): +1, -1, 0, +2, +2, +1, +1 -->
+      <path id="curve-id"
+        d="M110,50 C130,50 150,90 170,90 C200,90 220,70 290,70 C320,70 350,20 410,20 C440,20 470,20 530,20 C580,20 620,50 650,50 C700,50 740,50 770,50"
+        stroke="#ff8c00" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round"
+        style="transition: d 0.6s ease"/>
+
+      <!-- CURVE: Arjun 🇮🇳 (blue): +1, -1, 0, +2, +2, -1, -2 -->
+      <path id="curve-in"
+        d="M110,50 C130,50 150,90 170,90 C200,90 220,70 290,70 C320,70 350,20 410,20 C440,20 470,20 530,20 C580,20 620,90 650,90 C700,90 740,120 770,120"
+        stroke="#4fc3f7" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round"
+        style="display:none; transition: d 0.6s ease"/>
+
+      <!-- CURVE: Lucas 🇧🇷 (yellow): +1, -1, -1, +2, +2, +2, 0 -->
+      <path id="curve-br"
+        d="M110,50 C130,50 150,90 170,90 C200,90 220,90 290,90 C320,90 350,20 410,20 C440,20 470,20 530,20 C580,20 620,20 650,20 C700,20 740,70 770,70"
+        stroke="#ffd700" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round"
+        style="display:none; transition: d 0.6s ease"/>
+
+      <!-- Dots: Andi -->
+      <g id="dots-id">
+        <circle cx="110" cy="50" r="4" fill="#ff8c00"/>
+        <circle cx="170" cy="90" r="4" fill="#ff8c00"/>
+        <circle cx="290" cy="70" r="4" fill="#ff8c00"/>
+        <circle cx="410" cy="20" r="5" fill="#ff8c00" stroke="#0d1117" stroke-width="2"/>
+        <circle cx="530" cy="20" r="5" fill="#ff8c00" stroke="#0d1117" stroke-width="2"/>
+        <circle cx="650" cy="50" r="4" fill="#ff8c00"/>
+        <circle cx="770" cy="50" r="4" fill="#ff8c00"/>
+      </g>
+      <g id="dots-in" style="display:none">
+        <circle cx="110" cy="50" r="4" fill="#4fc3f7"/>
+        <circle cx="170" cy="90" r="4" fill="#4fc3f7"/>
+        <circle cx="290" cy="70" r="4" fill="#4fc3f7"/>
+        <circle cx="410" cy="20" r="5" fill="#4fc3f7" stroke="#0d1117" stroke-width="2"/>
+        <circle cx="530" cy="20" r="5" fill="#4fc3f7" stroke="#0d1117" stroke-width="2"/>
+        <circle cx="650" cy="90" r="4" fill="#4fc3f7"/>
+        <circle cx="770" cy="120" r="5" fill="#ff4444" stroke="#0d1117" stroke-width="2"/>
+      </g>
+      <g id="dots-br" style="display:none">
+        <circle cx="110" cy="50" r="4" fill="#ffd700"/>
+        <circle cx="170" cy="90" r="4" fill="#ffd700"/>
+        <circle cx="290" cy="90" r="4" fill="#ffd700"/>
+        <circle cx="410" cy="20" r="5" fill="#ffd700" stroke="#0d1117" stroke-width="2"/>
+        <circle cx="530" cy="20" r="5" fill="#ffd700" stroke="#0d1117" stroke-width="2"/>
+        <circle cx="650" cy="20" r="4" fill="#ffd700"/>
+        <circle cx="770" cy="70" r="4" fill="#ffd700"/>
+      </g>
+
+      <!-- ALL mode (all three lines) -->
+      <path id="curve-all-id"
+        d="M110,50 C130,50 150,90 170,90 C200,90 220,70 290,70 C320,70 350,20 410,20 C440,20 470,20 530,20 C580,20 620,50 650,50 C700,50 740,50 770,50"
+        stroke="#ff8c00" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round"
+        stroke-dasharray="6,3" style="display:none; opacity:0.7"/>
+      <path id="curve-all-in"
+        d="M110,50 C130,50 150,90 170,90 C200,90 220,70 290,70 C320,70 350,20 410,20 C440,20 470,20 530,20 C580,20 620,90 650,90 C700,90 740,120 770,120"
+        stroke="#4fc3f7" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round"
+        stroke-dasharray="6,3" style="display:none; opacity:0.7"/>
+      <path id="curve-all-br"
+        d="M110,50 C130,50 150,90 170,90 C200,90 220,90 290,90 C320,90 350,20 410,20 C440,20 470,20 530,20 C580,20 620,20 650,20 C700,20 740,70 770,70"
+        stroke="#ffd700" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round"
+        stroke-dasharray="6,3" style="display:none; opacity:0.7"/>
+    </svg>
+
+    <div class="curve-labels">
+      <div class="curve-label"><strong>1</strong>Осознание</div>
+      <div class="curve-label"><strong>2</strong>Регистрация</div>
+      <div class="curve-label"><strong>3</strong>Изучение</div>
+      <div class="curve-label"><strong>4</strong>Первая ставка</div>
+      <div class="curve-label"><strong>5</strong>Активное использование</div>
+      <div class="curve-label"><strong>6</strong>Расчёт & Вывод</div>
+      <div class="curve-label"><strong>7</strong>Удержание</div>
+    </div>
+
+    <!-- Curve legend -->
+    <div style="display:flex;gap:16px;margin-top:12px;flex-wrap:wrap;">
+      <div style="display:flex;align-items:center;gap:6px;font-size:11px;color:var(--id-color)">
+        <svg width="24" height="8"><line x1="0" y1="4" x2="24" y2="4" stroke="#ff8c00" stroke-width="2.5" stroke-linecap="round"/></svg>
+        🇮🇩 Andi (Индонезия)
+      </div>
+      <div style="display:flex;align-items:center;gap:6px;font-size:11px;color:var(--in-color)" id="legend-in">
+        <svg width="24" height="8"><line x1="0" y1="4" x2="24" y2="4" stroke="#4fc3f7" stroke-width="2.5" stroke-linecap="round"/></svg>
+        🇮🇳 Arjun (Индия)
+      </div>
+      <div style="display:flex;align-items:center;gap:6px;font-size:11px;color:var(--br-color)" id="legend-br">
+        <svg width="24" height="8"><line x1="0" y1="4" x2="24" y2="4" stroke="#ffd700" stroke-width="2.5" stroke-linecap="round"/></svg>
+        🇧🇷 Lucas (Бразилия)
+      </div>
+      <div style="font-size:11px;color:var(--text-muted);margin-left:auto">Ось Y: −2 (кризис) → +2 (пик)</div>
+    </div>
+  </div>
+</div>
+
+<!-- ─── COMPETITORS ─── -->
+<div class="competitors-section">
+  <div class="section-title">
+    <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><circle cx="7" cy="7" r="6" stroke="#8b949e" stroke-width="1.5"/><line x1="7" y1="3" x2="7" y2="8" stroke="#8b949e" stroke-width="1.5" stroke-linecap="round"/><circle cx="7" cy="10.5" r="0.75" fill="#8b949e"/></svg>
+    Конкуренты за аудиторию (Stage 7)
+  </div>
+  <div class="comp-grid">
+    <div class="comp-card" style="border-color:rgba(255,140,0,0.3)">
+      <div class="comp-geo">🇮🇩 Индонезия</div>
+      <ul class="comp-list">
+        <li>
+          <span class="comp-name">OlympTrade</span>
+          <span class="comp-visits">73K визитов</span>
+          <span class="comp-threat threat-high">Высокая угроза</span>
+        </li>
+        <li>
+          <span class="comp-name">Megapari</span>
+          <span class="comp-visits">esports/live</span>
+          <span class="comp-threat threat-med">Средняя</span>
+        </li>
+        <li>
+          <span class="comp-name">22Bet</span>
+          <span class="comp-visits">Mobile Legends</span>
+          <span class="comp-threat threat-med">Средняя</span>
+        </li>
+        <li>
+          <span class="comp-name">1xBet</span>
+          <span class="comp-visits">IDR/OVO</span>
+          <span class="comp-threat threat-high">Высокая угроза</span>
+        </li>
+      </ul>
+    </div>
+    <div class="comp-card" style="border-color:rgba(79,195,247,0.3)">
+      <div class="comp-geo">🇮🇳 Индия</div>
+      <ul class="comp-list">
+        <li>
+          <span class="comp-name">OlympTrade</span>
+          <span class="comp-visits">716K = 40% трафика (!)</span>
+          <span class="comp-threat threat-high">Критическая угроза</span>
+        </li>
+        <li>
+          <span class="comp-name">Dream11</span>
+          <span class="comp-visits">370M IPL users</span>
+          <span class="comp-threat threat-high">Высокая угроза</span>
+        </li>
+        <li>
+          <span class="comp-name">Betwinner</span>
+          <span class="comp-visits">Крикет/UPI</span>
+          <span class="comp-threat threat-med">Средняя</span>
+        </li>
+        <li>
+          <span class="comp-name">Zerodha/Groww</span>
+          <span class="comp-visits">micro-investing overlap</span>
+          <span class="comp-threat threat-med">Средняя</span>
+        </li>
+      </ul>
+    </div>
+    <div class="comp-card" style="border-color:rgba(255,215,0,0.3)">
+      <div class="comp-geo">🇧🇷 Бразилия</div>
+      <ul class="comp-list">
+        <li>
+          <span class="comp-name">OlympTrade</span>
+          <span class="comp-visits">67K визитов</span>
+          <span class="comp-threat threat-high">Высокая угроза</span>
+        </li>
+        <li>
+          <span class="comp-name">Bet365</span>
+          <span class="comp-visits">Flamengo-аудитория</span>
+          <span class="comp-threat threat-high">Высокая угроза</span>
+        </li>
+        <li>
+          <span class="comp-name">Kalshi</span>
+          <span class="comp-visits">prediction markets</span>
+          <span class="comp-threat threat-med">Средняя</span>
+        </li>
+        <li>
+          <span class="comp-name">22Bet</span>
+          <span class="comp-visits">Pix интеграция</span>
+          <span class="comp-threat threat-med">Средняя</span>
+        </li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<!-- ─── FOOTER ─── -->
+<div class="footer">
+  <div class="footer-source">
+    Источники: GEO&TA Research · SimilarWeb · Industry Benchmarks · Открытые данные · Март 2026
+  </div>
+  <div class="footer-meta">
+    <span>TAM: ~165M мужчин 25–34</span>
+    <span>·</span>
+    <span>Рынок: >$157B</span>
+    <span>·</span>
+    <span>Приоритет #1: 🇮🇩 · #2: 🇻🇳 🇳🇬 · #3: 🇮🇳 🇧🇷</span>
+  </div>
+</div>
+
+<script>
+  let currentPersona = 'id';
+
+  function switchPersona(persona) {
+    currentPersona = persona;
+
+    // Update buttons
+    document.querySelectorAll('.persona-btn').forEach(btn => {
+      btn.classList.remove('active-id', 'active-in', 'active-br');
+    });
+    const btnMap = { id: 0, in: 1, br: 2, all: 3 };
+    const btns = document.querySelectorAll('.persona-btn');
+    if (persona === 'all') {
+      btns[3].style.borderColor = '#58a6ff';
+      btns[3].style.color = '#58a6ff';
+      btns[3].style.background = 'rgba(88,166,255,0.1)';
+    } else {
+      btns[3].style.borderColor = '';
+      btns[3].style.color = '';
+      btns[3].style.background = '';
+      btns[btnMap[persona]].classList.add('active-' + persona);
+    }
+
+    // Show/hide persona-specific content
+    document.querySelectorAll('[data-persona]').forEach(el => {
+      el.classList.remove('active');
+    });
+
+    if (persona === 'all') {
+      // Show all
+      document.querySelectorAll('[data-persona]').forEach(el => {
+        el.classList.add('active');
+        el.style.display = 'block';
+      });
+    } else {
+      document.querySelectorAll(`[data-persona="${persona}"]`).forEach(el => {
+        el.classList.add('active');
+      });
+    }
+
+    // Update emotion curve
+    const curves = ['id', 'in', 'br'];
+    const dots = ['id', 'in', 'br'];
+
+    if (persona === 'all') {
+      document.getElementById('curve-id').style.display = 'none';
+      document.getElementById('curve-in').style.display = 'none';
+      document.getElementById('curve-br').style.display = 'none';
+      document.getElementById('dots-id').style.display = 'none';
+      document.getElementById('dots-in').style.display = 'none';
+      document.getElementById('dots-br').style.display = 'none';
+      document.getElementById('curve-all-id').style.display = 'block';
+      document.getElementById('curve-all-in').style.display = 'block';
+      document.getElementById('curve-all-br').style.display = 'block';
+    } else {
+      document.getElementById('curve-all-id').style.display = 'none';
+      document.getElementById('curve-all-in').style.display = 'none';
+      document.getElementById('curve-all-br').style.display = 'none';
+      curves.forEach(c => {
+        document.getElementById('curve-' + c).style.display = (c === persona) ? 'block' : 'none';
+        document.getElementById('dots-' + c).style.display = (c === persona) ? 'block' : 'none';
+      });
+    }
+  }
+
+  function toggleExpand(el) {
+    const icon = el.querySelector('.expand-icon');
+    const body = el.querySelector('.expand-body');
+    if (body.classList.contains('visible')) {
+      body.classList.remove('visible');
+      icon.classList.remove('open');
+    } else {
+      body.classList.add('visible');
+      icon.classList.add('open');
+    }
+  }
+
+  // Init: show ID persona
+  switchPersona('id');
+</script>
+</body>
+</html>
